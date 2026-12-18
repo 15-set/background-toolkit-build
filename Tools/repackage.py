@@ -213,7 +213,7 @@ def main() -> None:
         if path.name in config["binaries"]:
             found_binaries.add(path.name)
             validate_binary(path.name, blob)
-        if path.name == config["filter"]:
+        if path.name == config["filter"] and "DynamicLibraries" in path.parts:
             found_filter = blob.decode()
     if found_binaries != config["binaries"]:
         raise SystemExit(f"Missing binaries: {sorted(config['binaries'] - found_binaries)}")
