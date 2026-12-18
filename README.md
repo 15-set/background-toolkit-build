@@ -1,6 +1,6 @@
-# RootHide 后台与内存工具 0.2.0
+# RootHide 后台与内存工具 0.2.1
 
-0.2.0 起合并为一个安装包 `com.colorblack.backgroundtoolkit` 和一个“后台与内存工具”设置页，两个运行模块共用 `com.colorblack.backgroundtoolkit` 中的保后台保护名单。包声明与旧版 `com.colorblack.tombstoneguard`、`com.colorblack.memorybalance` 冲突并替换它们。
+0.2.x 合并为一个安装包 `com.colorblack.backgroundtoolkit` 和一个“后台与内存工具”设置页，两个运行模块共用 `com.colorblack.backgroundtoolkit` 中的保后台保护名单。包声明与旧版 `com.colorblack.tombstoneguard`、`com.colorblack.memorybalance` 冲突并替换它们。
 
 | 模块 | 包标识 | 注入范围 | 功能 |
 | --- | --- | --- | --- |
@@ -43,7 +43,7 @@
 
 ## 设置页
 
-统一入口使用 XML PreferenceLoader plist，偏好 bundle 为 `BackgroundToolkitPrefs.bundle`，主控制器为 `BTRootListController`。控制器显式加载 `Root.plist`，页面同时提供墓碑名单、内存优化名单、共用保护名单、策略开关和恢复按钮。
+统一入口使用 XML PreferenceLoader plist，偏好 bundle 为 `BackgroundToolkitPrefs.bundle`，主控制器为 `BTRootListController`。0.2.1 将入口中的 `bundle` 字段修正为不带扩展名的 `BackgroundToolkitPrefs`，与 Hello Memory Status、Safari Plus 等可用入口一致，并提供 `icon.png`。控制器显式加载 `Root.plist`，页面同时提供墓碑名单、内存优化名单、共用保护名单、策略开关和恢复按钮。
 
 安装后注销一次，并彻底结束“设置”后重新打开。在系统设置中查找“后台与内存工具”。如果仍没有入口，先确认包管理器已安装 `preferenceloader`，并检查 `/var/jb/Library/PreferenceLoader/Preferences/BackgroundToolkit.plist` 与 `/var/jb/Library/PreferenceBundles/BackgroundToolkitPrefs.bundle` 是否存在。旧版两个入口不应继续保留。
 

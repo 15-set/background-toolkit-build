@@ -4,9 +4,10 @@
 <dict>
 	<key>entry</key>
 	<dict>
-		<key>bundle</key><string>BackgroundToolkitPrefs.bundle</string>
+		<key>bundle</key><string>BackgroundToolkitPrefs</string>
 		<key>cell</key><string>PSLinkCell</string>
 		<key>detail</key><string>BTRootListController</string>
+		<key>icon</key><string>icon.png</string>
 		<key>isController</key><true/>
 		<key>label</key><string>后台与内存工具</string>
 	</dict>

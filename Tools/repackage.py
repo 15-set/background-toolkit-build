@@ -234,9 +234,12 @@ def main() -> None:
     if not required_settings.issubset(payload_files):
         raise SystemExit(f"Missing settings files: {sorted(required_settings - set(payload_files))}")
     entry = plistlib.loads(payload_files[entry_path]).get("entry")
-    if not isinstance(entry, dict) or entry.get("bundle") != "BackgroundToolkitPrefs.bundle" \
+    if not isinstance(entry, dict) or entry.get("bundle") != "BackgroundToolkitPrefs" \
             or entry.get("detail") != "BTRootListController" or entry.get("cell") != "PSLinkCell":
         raise SystemExit("Invalid unified PreferenceLoader entry")
+    if entry.get("icon") != "icon.png" \
+            or "Library/PreferenceBundles/BackgroundToolkitPrefs.bundle/icon.png" not in payload_files:
+        raise SystemExit("PreferenceLoader icon is missing")
     info = plistlib.loads(payload_files[info_path])
     if info.get("CFBundleExecutable") != "BackgroundToolkitPrefs" \
             or info.get("NSPrincipalClass") != "BTRootListController":

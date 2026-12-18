@@ -7,7 +7,7 @@
 	<array>
 		<dict>
 			<key>cell</key><string>PSGroupCell</string>
-			<key>label</key><string>后台与内存工具 0.2.0</string>
+			<key>label</key><string>后台与内存工具 0.2.1</string>
 			<key>footerText</key><string>一个安装包包含墓碑休眠和运行内存优化。默认不选择任何 App；保护名单优先于两个功能名单。</string>
 		</dict>
 		<dict>

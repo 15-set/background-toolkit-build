@@ -52,7 +52,7 @@ jobs:
       - name: Upload combined package
         uses: actions/upload-artifact@v4
         with:
-          name: background-toolkit-0.2.0
+          name: background-toolkit-0.2.1
           path: |
             dist/*.deb
             dist/*.zip

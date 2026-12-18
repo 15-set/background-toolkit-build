@@ -1,6 +1,6 @@
 Package: com.colorblack.backgroundtoolkit
 Name: 后台与内存工具（RootHide）
-Version: 0.2.0
+Version: 0.2.1
 Architecture: iphoneos-arm64e
 Description: 一个设置页管理墓碑休眠和后台内存警告。
  默认不选择任何 App，自动排除 Hello Memory Status 的保前台条目及共用保护名单。

@@ -76,7 +76,7 @@ static void MBPreferencesChanged(CFNotificationCenterRef center, void *observer,
         }
     });
     dispatch_resume(self.pressureSource);
-    [self log:@"event=loaded version=0.2.0"];
+    [self log:@"event=loaded version=0.2.1"];
 }
 
 - (void)reloadPreferences {
