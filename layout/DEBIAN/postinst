@@ -1,0 +1,20 @@
+#!/bin/sh
+set -e
+
+mkdir -p /var/mobile/Library/Logs
+touch /var/mobile/Library/Logs/TombstoneGuard.log /var/mobile/Library/Logs/MemoryBalance.log
+chown mobile:mobile /var/mobile/Library/Logs/TombstoneGuard.log /var/mobile/Library/Logs/MemoryBalance.log 2>/dev/null || true
+chmod 0644 /var/mobile/Library/Logs/TombstoneGuard.log /var/mobile/Library/Logs/MemoryBalance.log 2>/dev/null || true
+
+for BASE in "${JBROOT:-}" /var/jb ""; do
+    RECOVERY="$BASE/Library/TombstoneGuard/TombstoneGuardRecovery"
+    if [ -x "$RECOVERY" ]; then
+        "$RECOVERY" || true
+        break
+    fi
+done
+
+chown mobile:mobile /var/mobile/Library/Preferences/com.colorblack.tombstoneguard.frozen.plist 2>/dev/null || true
+
+echo "Background Toolkit installed. Respring and reopen Settings."
+exit 0

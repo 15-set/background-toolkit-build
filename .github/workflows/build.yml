@@ -27,44 +27,33 @@ jobs:
       - name: Validate property lists
         run: |
           set -euo pipefail
-          plutil -lint TombstoneGuard/TombstoneGuard.plist \
-            TombstoneGuard/Prefs/Resources/Info.plist TombstoneGuard/Prefs/Resources/Root.plist \
-            TombstoneGuard/layout/Library/PreferenceLoader/Preferences/TombstoneGuard.plist \
-            MemoryBalance/MemoryBalance.plist \
-            MemoryBalance/Prefs/Resources/Info.plist MemoryBalance/Prefs/Resources/Root.plist \
-            MemoryBalance/layout/Library/PreferenceLoader/Preferences/MemoryBalance.plist
+          plutil -lint TombstoneGuard.plist MemoryBalance.plist \
+            Prefs/Resources/Info.plist Prefs/Resources/Root.plist \
+            layout/Library/PreferenceLoader/Preferences/BackgroundToolkit.plist
 
-      - name: Build TombstoneGuard
+      - name: Build combined package
         run: |
           set -euo pipefail
-          make -C TombstoneGuard clean
-          make -C TombstoneGuard stage FINALPACKAGE=1
-          make -C TombstoneGuard before-package FINALPACKAGE=1
-          python3 Tools/repackage.py TombstoneGuard
-
-      - name: Build MemoryBalance
-        run: |
-          set -euo pipefail
-          make -C MemoryBalance clean
-          make -C MemoryBalance stage FINALPACKAGE=1
-          make -C MemoryBalance before-package FINALPACKAGE=1
-          python3 Tools/repackage.py MemoryBalance
+          make clean
+          make stage FINALPACKAGE=1
+          make before-package FINALPACKAGE=1
+          python3 Tools/repackage.py BackgroundToolkit
 
       - name: Inspect final modules
         run: |
           set -euo pipefail
-          xcrun lipo -info TombstoneGuard/.theos/obj/TombstoneGuard.dylib
-          xcrun lipo -info TombstoneGuard/.theos/obj/TombstoneGuardRecovery
-          xcrun lipo -info MemoryBalance/.theos/obj/MemoryBalance.dylib
-          nm -gU TombstoneGuard/.theos/obj/TombstoneGuard.dylib | grep -E 'pid_(suspend|resume|hibernate)' && exit 1 || true
+          xcrun lipo -info .theos/obj/TombstoneGuard.dylib
+          xcrun lipo -info .theos/obj/MemoryBalance.dylib
+          xcrun lipo -info .theos/obj/TombstoneGuardRecovery
+          xcrun lipo -info .theos/obj/BackgroundToolkitPrefs.bundle/BackgroundToolkitPrefs
+          nm -gU .theos/obj/TombstoneGuard.dylib | grep -E 'pid_(suspend|resume|hibernate)' && exit 1 || true
+          nm -gU .theos/obj/MemoryBalance.dylib | grep -E 'pid_(suspend|resume|hibernate)|memorystatus_control' && exit 1 || true
 
-      - name: Upload both packages
+      - name: Upload combined package
         uses: actions/upload-artifact@v4
         with:
-          name: background-toolkit-0.1.0
+          name: background-toolkit-0.2.0
           path: |
-            TombstoneGuard/dist/*.deb
-            TombstoneGuard/dist/*.zip
-            MemoryBalance/dist/*.deb
-            MemoryBalance/dist/*.zip
+            dist/*.deb
+            dist/*.zip
           if-no-files-found: error

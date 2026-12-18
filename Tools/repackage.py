@@ -9,6 +9,7 @@ import io
 import lzma
 import os
 from pathlib import Path, PurePosixPath
+import plistlib
 import re
 import struct
 import subprocess
@@ -18,19 +19,19 @@ import zipfile
 
 
 PROJECTS = {
-    "TombstoneGuard": {
-        "package": "com.colorblack.tombstoneguard",
-        "binaries": {"TombstoneGuard.dylib", "TombstoneGuardRecovery", "TombstoneGuardPrefs"},
-        "filter": "TombstoneGuard.plist",
-        "target": "com.apple.SpringBoard",
+    "BackgroundToolkit": {
+        "package": "com.colorblack.backgroundtoolkit",
+        "binaries": {
+            "TombstoneGuard.dylib",
+            "MemoryBalance.dylib",
+            "TombstoneGuardRecovery",
+            "BackgroundToolkitPrefs",
+        },
+        "filters": {
+            "TombstoneGuard.plist": "com.apple.SpringBoard",
+            "MemoryBalance.plist": "com.apple.UIKit",
+        },
         "maintainers": {"postinst", "prerm"},
-    },
-    "MemoryBalance": {
-        "package": "com.colorblack.memorybalance",
-        "binaries": {"MemoryBalance.dylib", "MemoryBalancePrefs"},
-        "filter": "MemoryBalance.plist",
-        "target": "com.apple.UIKit",
-        "maintainers": {"postinst"},
     },
 }
 
@@ -173,10 +174,10 @@ def package_staging(root: Path) -> Path:
 
 def main() -> None:
     if len(sys.argv) != 2 or sys.argv[1] not in PROJECTS:
-        raise SystemExit("Usage: repackage.py TombstoneGuard|MemoryBalance")
+        raise SystemExit("Usage: repackage.py BackgroundToolkit")
     name = sys.argv[1]
     config = PROJECTS[name]
-    root = Path(__file__).resolve().parents[1] / name
+    root = Path(__file__).resolve().parents[1]
     packages = sorted((root / "packages").glob("*.deb"), key=os.path.getmtime)
     source_path = packages[-1] if packages else package_staging(root)
     order, members = ar_entries(source_path.read_bytes())
@@ -199,8 +200,9 @@ def main() -> None:
         raise SystemExit("Missing package version")
 
     found_binaries = set()
-    found_filter = ""
+    found_filters = {}
     payload: dict[str, tuple[tarfile.TarInfo, bytes]] = {}
+    payload_files = {}
     for member in data_tar.getmembers():
         path = PurePosixPath(member.name)
         normalized = member.name[2:] if member.name.startswith("./") else member.name
@@ -210,17 +212,46 @@ def main() -> None:
             continue
         blob = data_tar.extractfile(member).read()
         payload[member.name] = (member, blob)
+        payload_files[normalized] = blob
         if path.name in config["binaries"]:
             found_binaries.add(path.name)
             validate_binary(path.name, blob)
-        if path.name == config["filter"] and "DynamicLibraries" in path.parts:
-            found_filter = blob.decode()
+        if path.name in config["filters"] and "DynamicLibraries" in path.parts:
+            found_filters[path.name] = blob.decode()
     if found_binaries != config["binaries"]:
         raise SystemExit(f"Missing binaries: {sorted(config['binaries'] - found_binaries)}")
-    if config["target"] not in found_filter:
-        raise SystemExit(f"Missing target {config['target']}")
-    if name == "TombstoneGuard" and "com.apple.UIKit" in found_filter:
-        raise SystemExit("TombstoneGuard must only target SpringBoard")
+    if set(found_filters) != set(config["filters"]):
+        raise SystemExit(f"Missing filters: {sorted(set(config['filters']) - set(found_filters))}")
+    for filter_name, target in config["filters"].items():
+        targets = re.findall(r'"([A-Za-z0-9_.-]+)"', found_filters[filter_name])
+        if targets != [target]:
+            raise SystemExit(f"{filter_name}: expected only {target}, got {targets}")
+
+    entry_path = "Library/PreferenceLoader/Preferences/BackgroundToolkit.plist"
+    root_path = "Library/PreferenceBundles/BackgroundToolkitPrefs.bundle/Root.plist"
+    info_path = "Library/PreferenceBundles/BackgroundToolkitPrefs.bundle/Info.plist"
+    required_settings = {entry_path, root_path, info_path}
+    if not required_settings.issubset(payload_files):
+        raise SystemExit(f"Missing settings files: {sorted(required_settings - set(payload_files))}")
+    entry = plistlib.loads(payload_files[entry_path]).get("entry")
+    if not isinstance(entry, dict) or entry.get("bundle") != "BackgroundToolkitPrefs.bundle" \
+            or entry.get("detail") != "BTRootListController" or entry.get("cell") != "PSLinkCell":
+        raise SystemExit("Invalid unified PreferenceLoader entry")
+    info = plistlib.loads(payload_files[info_path])
+    if info.get("CFBundleExecutable") != "BackgroundToolkitPrefs" \
+            or info.get("NSPrincipalClass") != "BTRootListController":
+        raise SystemExit("Preference bundle executable or principal class mismatch")
+    items = plistlib.loads(payload_files[root_path]).get("items", [])
+    keys = {item.get("key") for item in items if isinstance(item, dict)}
+    required_keys = {"ProtectedApps", "TGSelectedApps", "MBSelectedApps"}
+    if not required_keys.issubset(keys):
+        raise SystemExit(f"Settings page is missing app lists: {sorted(required_keys - keys)}")
+    if not any(isinstance(item, dict) and item.get("action") == "resumeAllNow" for item in items):
+        raise SystemExit("Settings page is missing the recovery action")
+    for old_entry in ("TombstoneGuard.plist", "MemoryBalance.plist"):
+        old_path = f"Library/PreferenceLoader/Preferences/{old_entry}"
+        if old_path in payload_files:
+            raise SystemExit(f"Stale preference entry must not be packaged: {old_path}")
 
     dist = root / "dist"
     dist.mkdir(exist_ok=True)
@@ -237,7 +268,7 @@ def main() -> None:
         for member_name, (_, blob) in payload.items():
             member_path = PurePosixPath(member_name)
             is_binary = member_path.name in config["binaries"]
-            is_filter = member_path.name == config["filter"] and "DynamicLibraries" in member_path.parts
+            is_filter = member_path.name in config["filters"] and "DynamicLibraries" in member_path.parts
             if is_binary or is_filter:
                 archive.writestr(PurePosixPath(member_name).name, blob)
     print(f"Wrote {output}")

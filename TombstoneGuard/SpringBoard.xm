@@ -529,7 +529,7 @@ static void TGRecoveryRequested(CFNotificationCenterRef center, void *observer,
                                         TGPreferencesChanged, CFSTR("cn.zqbb.hello.memorystatusd.reboot"),
                                         NULL, CFNotificationSuspensionBehaviorDeliverImmediately);
         dispatch_async(dispatch_get_main_queue(), ^{
-            [TGManager.sharedManager log:@"event=loaded version=0.1.0 suspend_api=%d resume_api=%d hibernate_api=%d",
+        [TGManager.sharedManager log:@"event=loaded version=0.2.0 suspend_api=%d resume_api=%d hibernate_api=%d",
              TGSuspendPID != NULL, TGResumePID != NULL, TGHibernatePID != NULL];
         });
     }

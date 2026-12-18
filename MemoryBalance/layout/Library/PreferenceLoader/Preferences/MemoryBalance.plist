@@ -1,9 +1,0 @@
-{
-    entry = {
-        bundle = "MemoryBalancePrefs.bundle";
-        cell = PSLinkCell;
-        detail = MBRootListController;
-        isController = 1;
-        label = "运行内存优化";
-    };
-}

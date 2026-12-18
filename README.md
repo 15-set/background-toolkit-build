@@ -1,19 +1,19 @@
-# RootHide 后台与内存工具 0.1.0
+# RootHide 后台与内存工具 0.2.0
 
-本工程包含两个可以分别安装、分别卸载的插件，共用 `com.colorblack.backgroundtoolkit` 中的保后台保护名单。
+0.2.0 起合并为一个安装包 `com.colorblack.backgroundtoolkit` 和一个“后台与内存工具”设置页，两个运行模块共用 `com.colorblack.backgroundtoolkit` 中的保后台保护名单。包声明与旧版 `com.colorblack.tombstoneguard`、`com.colorblack.memorybalance` 冲突并替换它们。
 
-| 插件 | 包标识 | 注入范围 | 功能 |
+| 模块 | 包标识 | 注入范围 | 功能 |
 | --- | --- | --- | --- |
-| 墓碑休眠守护 | `com.colorblack.tombstoneguard` | 仅 `com.apple.SpringBoard` | 对墓碑名单中的 App 在明确进入后台后延迟调用 `pid_suspend`，回前台调用 `pid_resume` |
-| 运行内存优化 | `com.colorblack.memorybalance` | UIKit 主 App，运行时再按名单启用 | 后台内存警告、系统内存压力响应、物理内存前后采样 |
+| 墓碑休眠守护 | `com.colorblack.backgroundtoolkit` | 仅 `com.apple.SpringBoard` | 对墓碑名单中的 App 在明确进入后台后延迟调用 `pid_suspend`，回前台调用 `pid_resume` |
+| 运行内存优化 | `com.colorblack.backgroundtoolkit` | UIKit 主 App，运行时再按名单启用 | 后台内存警告、系统内存压力响应、物理内存前后采样 |
 
 ## 与 Hello Memory Status 共存
 
 已按用户提供的软件源核对 `cn.zqbb.hello.memorystatus` 3.9.0-9。它会设置 jetsam 优先级、活跃/非活跃内存限制、nice 值和可选的前台角色。本工程不调用 `memorystatus_control` 修改这些参数，也不修改 Hello Memory Status 的任何文件、设置、守护进程或授权逻辑。
 
-两个包默认读取 `/var/mobile/zqbb/cn.zqbb.hello.memorystatus.plist`，自动排除 `applist` 中 `wantsForeground = true` 的条目。若目标 App 沙箱不允许读取该文件，运行内存优化包会退回保护名单；墓碑包在 SpringBoard 中读取，不受目标 App 沙箱影响。
+两个运行模块默认读取 `/var/mobile/zqbb/cn.zqbb.hello.memorystatus.plist`，自动排除 `applist` 中 `wantsForeground = true` 的条目。若目标 App 沙箱不允许读取该文件，运行内存优化模块会退回保护名单；墓碑模块在 SpringBoard 中读取，不受目标 App 沙箱影响。
 
-如果某个 App 必须持续执行保后台任务，请把它加入两个插件共用的“保后台保护名单”。墓碑包还会自动排除已启用 Immortalizer 的 `ImmortalForegroundBundleIDs`。其他保后台插件的内部名单格式不统一，不能在没有实际配置证据时假装全部自动识别。
+如果某个 App 必须持续执行保后台任务，请把它加入两个模块共用的“保后台保护名单”。墓碑模块还会自动排除已启用 Immortalizer 的 `ImmortalForegroundBundleIDs`。其他保后台插件的内部名单格式不统一，不能在没有实际配置证据时假装全部自动识别。
 
 ## 墓碑休眠守护
 
@@ -37,11 +37,19 @@
 - 每个后台周期最多主动警告一次，默认冷却 600 秒。`before_mb`、`after_mb`、`delta_mb` 只是前后采样，不能把全部变化归因于本插件。
 - 不杀进程、不清空文件缓存、不改 `NSURLCache`、不改 jetsam 优先级或内存上限。
 
-该模块必须实际进入目标 App 才能工作。若 App 或 RootHide 配置禁止插件注入，内存优化无法绕过这一限制；独立的墓碑包仍在 SpringBoard 中运行。
+该模块必须实际进入目标 App 才能工作。若 App 或 RootHide 配置禁止插件注入，内存优化无法绕过这一限制；同一安装包内的墓碑模块仍在 SpringBoard 中运行。
+
+截图中的“运行内存：1.27 GB / 5.94 GB”分别表示当前可用值和设备可管理的总容量。插件不能增加总容量，也不承诺可用值持续上升。iOS 会把暂时空闲的内存用于缓存；内存警告只能请求选中的后台 App 按自身逻辑释放可重建缓存，释放量和持续时间由 App 与系统决定。
+
+## 设置页
+
+统一入口使用 XML PreferenceLoader plist，偏好 bundle 为 `BackgroundToolkitPrefs.bundle`，主控制器为 `BTRootListController`。控制器显式加载 `Root.plist`，页面同时提供墓碑名单、内存优化名单、共用保护名单、策略开关和恢复按钮。
+
+安装后注销一次，并彻底结束“设置”后重新打开。在系统设置中查找“后台与内存工具”。如果仍没有入口，先确认包管理器已安装 `preferenceloader`，并检查 `/var/jb/Library/PreferenceLoader/Preferences/BackgroundToolkit.plist` 与 `/var/jb/Library/PreferenceBundles/BackgroundToolkitPrefs.bundle` 是否存在。旧版两个入口不应继续保留。
 
 ## 安装与真机验收
 
-1. 先安装 AltList，再安装需要的 deb。墓碑包安装后注销一次；内存包安装后彻底结束并重新打开要优化的 App。
+1. 先卸载旧版墓碑休眠守护和运行内存优化两个 deb，再安装 AltList 与合并包。若包管理器已根据 Conflicts/Replaces 自动移除旧包，可直接检查其结果。安装后注销一次，重新打开“设置”和要优化的 App。
 2. 第一次只选一个非关键测试 App，不要先选微信、电话、音乐、导航或正在下载的 App。
 3. 在墓碑设置中选择测试 App，保持 10 秒延迟。退到后台超过 10 秒，日志应出现 `event=frozen`；切回前台应出现 `event=resume ... result=0`。
 4. 若出现 `freeze_failed`、`pid_api_unavailable` 或持续非零 `errno`，不要继续扩大名单。若 App 回前台无响应，立即在设置中点恢复按钮；仍无效时结束该 App 并重新打开。
@@ -70,13 +78,9 @@ export THEOS_PACKAGE_SCHEME=roothide
 export TARGET_CODESIGN=codesign
 export TARGET_CODESIGN_FLAGS='--force --sign -'
 
-make -C TombstoneGuard stage FINALPACKAGE=1
-make -C TombstoneGuard before-package FINALPACKAGE=1
-python3 Tools/repackage.py TombstoneGuard
-
-make -C MemoryBalance stage FINALPACKAGE=1
-make -C MemoryBalance before-package FINALPACKAGE=1
-python3 Tools/repackage.py MemoryBalance
+make stage FINALPACKAGE=1
+make before-package FINALPACKAGE=1
+python3 Tools/repackage.py BackgroundToolkit
 ```
 
 打包脚本检查 arm64、arm64e ABI v2、代码签名块、RootHide `Library` 包根布局、过滤器、包标识和可执行维护脚本，生成 gzip 格式的 Sileo deb 和独立模块 zip。
