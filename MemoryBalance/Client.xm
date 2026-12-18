@@ -15,6 +15,8 @@
 @property (nonatomic) BOOL includeSystemApps;
 @property (nonatomic) BOOL backgroundWarningEnabled;
 @property (nonatomic) BOOL pressureWarningEnabled;
+@property (nonatomic) BOOL respectHelloMemoryStatus;
+@property (nonatomic) BOOL helloForegroundProtected;
 @property (nonatomic) BOOL fileLogging;
 @property (nonatomic) NSTimeInterval warningDelay;
 @property (nonatomic) NSTimeInterval cooldown;
@@ -84,6 +86,9 @@ static void MBPreferencesChanged(CFNotificationCenterRef center, void *observer,
     self.includeSystemApps = BTBoolPreference(@"MBIncludeSystemApps", NO);
     self.backgroundWarningEnabled = BTBoolPreference(@"MBBackgroundWarning", YES);
     self.pressureWarningEnabled = BTBoolPreference(@"MBPressureWarning", YES);
+    self.respectHelloMemoryStatus = BTBoolPreference(@"MBRespectHelloMemoryStatus", YES);
+    self.helloForegroundProtected = self.respectHelloMemoryStatus
+        && BTIsHelloMemoryStatusForegroundBundle(self.bundleIdentifier);
     self.fileLogging = BTBoolPreference(@"MBFileLogging", YES);
     self.warningDelay = MIN(15.0, MAX(1.0, BTDoublePreference(@"MBWarningDelay", 3.0)));
     self.cooldown = MIN(3600.0, MAX(60.0, BTDoublePreference(@"MBCooldown", 600.0)));
@@ -96,7 +101,7 @@ static void MBPreferencesChanged(CFNotificationCenterRef center, void *observer,
 }
 
 - (BOOL)isEligible {
-    if (!self.enabled || ![self.selectedApps containsObject:self.bundleIdentifier]
+    if (!self.enabled || self.helloForegroundProtected || ![self.selectedApps containsObject:self.bundleIdentifier]
         || [self.protectedApps containsObject:self.bundleIdentifier]) {
         return NO;
     }
@@ -189,6 +194,12 @@ static void MBPreferencesChanged(CFNotificationCenterRef center, void *observer,
         }
         CFNotificationCenterAddObserver(CFNotificationCenterGetDarwinNotifyCenter(), NULL,
                                         MBPreferencesChanged, (__bridge CFStringRef)BTPreferencesChangedNotification,
+                                        NULL, CFNotificationSuspensionBehaviorDeliverImmediately);
+        CFNotificationCenterAddObserver(CFNotificationCenterGetDarwinNotifyCenter(), NULL,
+                                        MBPreferencesChanged, CFSTR("cn.zqbb.hello.memorystatusd.notif"),
+                                        NULL, CFNotificationSuspensionBehaviorDeliverImmediately);
+        CFNotificationCenterAddObserver(CFNotificationCenterGetDarwinNotifyCenter(), NULL,
+                                        MBPreferencesChanged, CFSTR("cn.zqbb.hello.memorystatusd.reboot"),
                                         NULL, CFNotificationSuspensionBehaviorDeliverImmediately);
         dispatch_async(dispatch_get_main_queue(), ^{
             [MBObserver.sharedObserver start];

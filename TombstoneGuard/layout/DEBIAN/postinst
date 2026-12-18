@@ -14,5 +14,7 @@ for BASE in "${JBROOT:-}" /var/jb ""; do
     fi
 done
 
+chown mobile:mobile /var/mobile/Library/Preferences/com.colorblack.tombstoneguard.frozen.plist 2>/dev/null || true
+
 echo "TombstoneGuard installed. Respring once, then select apps in Settings."
 exit 0

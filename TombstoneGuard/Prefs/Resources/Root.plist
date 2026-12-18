@@ -72,6 +72,14 @@
 		</dict>
 		<dict>
 			<key>cell</key><string>PSSwitchCell</string>
+			<key>label</key><string>排除 Hello 保前台条目</string>
+			<key>key</key><string>TGRespectHelloMemoryStatus</string>
+			<key>defaults</key><string>com.colorblack.backgroundtoolkit</string>
+			<key>default</key><true/>
+			<key>PostNotification</key><string>com.colorblack.backgroundtoolkit/prefsChanged</string>
+		</dict>
+		<dict>
+			<key>cell</key><string>PSSwitchCell</string>
 			<key>label</key><string>允许墓碑系统 App</string>
 			<key>key</key><string>TGIncludeSystemApps</string>
 			<key>defaults</key><string>com.colorblack.backgroundtoolkit</string>

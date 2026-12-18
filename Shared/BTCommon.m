@@ -62,6 +62,24 @@ BOOL BTIsImmortalizerEnabledBundle(NSString *bundleIdentifier) {
     return [BTNormalizedBundleSet(items) containsObject:bundleIdentifier.lowercaseString];
 }
 
+BOOL BTIsHelloMemoryStatusForegroundBundle(NSString *bundleIdentifier) {
+    NSDictionary *configuration = [NSDictionary dictionaryWithContentsOfFile:
+                                   @"/var/mobile/zqbb/cn.zqbb.hello.memorystatus.plist"];
+    NSDictionary *appList = [configuration isKindOfClass:[NSDictionary class]] ? configuration[@"applist"] : nil;
+    if (![appList isKindOfClass:[NSDictionary class]]) {
+        return NO;
+    }
+    for (id key in appList) {
+        if (![key isKindOfClass:[NSString class]]
+            || [key caseInsensitiveCompare:bundleIdentifier] != NSOrderedSame) {
+            continue;
+        }
+        id record = appList[key];
+        return [record isKindOfClass:[NSDictionary class]] && [record[@"wantsForeground"] boolValue];
+    }
+    return NO;
+}
+
 NSSet<NSString *> *BTProtectedBundleIdentifiers(void) {
     return BTBundleSetPreference(@"ProtectedApps");
 }

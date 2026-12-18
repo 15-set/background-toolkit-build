@@ -91,6 +91,14 @@
 		</dict>
 		<dict>
 			<key>cell</key><string>PSSwitchCell</string>
+			<key>label</key><string>排除 Hello 保前台条目</string>
+			<key>key</key><string>MBRespectHelloMemoryStatus</string>
+			<key>defaults</key><string>com.colorblack.backgroundtoolkit</string>
+			<key>default</key><true/>
+			<key>PostNotification</key><string>com.colorblack.backgroundtoolkit/prefsChanged</string>
+		</dict>
+		<dict>
+			<key>cell</key><string>PSSwitchCell</string>
 			<key>label</key><string>允许优化系统 App</string>
 			<key>key</key><string>MBIncludeSystemApps</string>
 			<key>defaults</key><string>com.colorblack.backgroundtoolkit</string>

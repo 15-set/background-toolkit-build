@@ -59,6 +59,7 @@ static TGPidAction TGHibernatePID;
 @property (nonatomic) BOOL enabled;
 @property (nonatomic) BOOL includeSystemApps;
 @property (nonatomic) BOOL respectImmortalizer;
+@property (nonatomic) BOOL respectHelloMemoryStatus;
 @property (nonatomic) BOOL nativeFreezerEnabled;
 @property (nonatomic) BOOL fileLogging;
 @property (nonatomic) NSTimeInterval freezeDelay;
@@ -124,6 +125,7 @@ static void TGRecoveryRequested(CFNotificationCenterRef center, void *observer,
     self.protectedApps = BTProtectedBundleIdentifiers();
     self.includeSystemApps = BTBoolPreference(@"TGIncludeSystemApps", NO);
     self.respectImmortalizer = BTBoolPreference(@"TGRespectImmortalizer", YES);
+    self.respectHelloMemoryStatus = BTBoolPreference(@"TGRespectHelloMemoryStatus", YES);
     self.nativeFreezerEnabled = BTBoolPreference(@"TGNativeFreezer", NO);
     self.fileLogging = BTBoolPreference(@"TGFileLogging", YES);
     self.freezeDelay = MIN(60.0, MAX(3.0, BTDoublePreference(@"TGFreezeDelay", 10.0)));
@@ -163,6 +165,9 @@ static void TGRecoveryRequested(CFNotificationCenterRef center, void *observer,
         return NO;
     }
     if (self.respectImmortalizer && BTIsImmortalizerEnabledBundle(bundle)) {
+        return NO;
+    }
+    if (self.respectHelloMemoryStatus && BTIsHelloMemoryStatusForegroundBundle(bundle)) {
         return NO;
     }
     if ([bundle isEqualToString:@"com.apple.springboard"] || [bundle isEqualToString:@"com.apple.backboardd"]) {
@@ -214,13 +219,16 @@ static void TGRecoveryRequested(CFNotificationCenterRef center, void *observer,
     return written;
 }
 
-- (void)clearPersistentBundle:(NSString *)bundleIdentifier pid:(pid_t)pid {
+- (void)clearPersistentBundle:(NSString *)bundleIdentifier pid:(pid_t)pid startTime:(uint64_t)startTime {
     NSMutableDictionary *state = [NSMutableDictionary dictionaryWithContentsOfFile:BTFrozenStatePath];
     if (![state isKindOfClass:[NSMutableDictionary class]]) {
         return;
     }
     NSDictionary *record = state[bundleIdentifier];
     if (record && pid > 0 && [record[@"pid"] intValue] != pid) {
+        return;
+    }
+    if (record && startTime != 0 && [record[@"startTime"] unsignedLongLongValue] != startTime) {
         return;
     }
     [state removeObjectForKey:bundleIdentifier];
@@ -244,15 +252,21 @@ static void TGRecoveryRequested(CFNotificationCenterRef center, void *observer,
         pid_t pid = [record[@"pid"] intValue];
         uint64_t expectedStart = [record[@"startTime"] unsignedLongLongValue];
         uint64_t currentStart = BTProcessStartTime(pid);
-        if (TGResumePID && pid > 1 && expectedStart != 0 && currentStart == expectedStart) {
+        BOOL identityMatches = pid > 1 && expectedStart != 0 && currentStart == expectedStart;
+        BOOL shouldClear = !identityMatches;
+        if (TGResumePID && identityMatches) {
             int result = TGResumePID(pid);
-            [self log:@"event=startup_recovery bundle=%@ pid=%d result=%d errno=%d", bundle, pid, result, errno];
+            int recoveryError = errno;
+            shouldClear = (result == 0 || recoveryError == ESRCH);
+            [self log:@"event=startup_recovery bundle=%@ pid=%d result=%d errno=%d", bundle, pid, result, recoveryError];
         } else {
-            [self log:@"event=startup_recovery_skip bundle=%@ pid=%d identity_match=0", bundle, pid];
+            [self log:@"event=startup_recovery_skip bundle=%@ pid=%d identity_match=%d", bundle, pid, identityMatches];
         }
-        dispatch_async(dispatch_get_main_queue(), ^{
-            [self clearPersistentBundle:bundle pid:pid];
-        });
+        if (shouldClear) {
+            dispatch_async(dispatch_get_main_queue(), ^{
+                [self clearPersistentBundle:bundle pid:pid startTime:expectedStart];
+            });
+        }
     }
 }
 
@@ -377,7 +391,7 @@ static void TGRecoveryRequested(CFNotificationCenterRef center, void *observer,
         if (!shouldContinue || BTProcessStartTime(pid) != startTime) {
             dispatch_async(dispatch_get_main_queue(), ^{
                 entry.inFlight = NO;
-                [self clearPersistentBundle:bundle pid:pid];
+                [self clearPersistentBundle:bundle pid:pid startTime:startTime];
             });
             return;
         }
@@ -400,7 +414,7 @@ static void TGRecoveryRequested(CFNotificationCenterRef center, void *observer,
              hibernateResult, hibernateError];
             TGProcessEntry *current = self.entries[bundle];
             if (result != 0) {
-                [self clearPersistentBundle:bundle pid:pid];
+                [self clearPersistentBundle:bundle pid:pid startTime:startTime];
             } else if (current != entry || current.generation != generation || !current.backgrounded) {
                 [self resumeEntry:entry reason:@"foreground_during_freeze"];
             }
@@ -437,7 +451,7 @@ static void TGRecoveryRequested(CFNotificationCenterRef center, void *observer,
             entry.inFlight = NO;
             if (result == 0 || resumeError == ESRCH || BTProcessStartTime(pid) != startTime) {
                 entry.suspended = NO;
-                [self clearPersistentBundle:bundle pid:pid];
+                [self clearPersistentBundle:bundle pid:pid startTime:startTime];
             }
             [self log:@"event=resume bundle=%@ pid=%d reason=%@ result=%d errno=%d",
              bundle, pid, reason, result, resumeError];
@@ -454,7 +468,7 @@ static void TGRecoveryRequested(CFNotificationCenterRef center, void *observer,
         TGProcessEntry *entry = self.entries[bundle];
         if (entry && entry.process == process) {
             [self.entries removeObjectForKey:bundle];
-            [self clearPersistentBundle:bundle pid:entry.pid];
+            [self clearPersistentBundle:bundle pid:entry.pid startTime:entry.startTime];
             [self log:@"event=process_exit bundle=%@ pid=%d", bundle, entry.pid];
         }
     });
@@ -507,6 +521,12 @@ static void TGRecoveryRequested(CFNotificationCenterRef center, void *observer,
                                         NULL, CFNotificationSuspensionBehaviorDeliverImmediately);
         CFNotificationCenterAddObserver(CFNotificationCenterGetDarwinNotifyCenter(), NULL,
                                         TGRecoveryRequested, (__bridge CFStringRef)BTRecoveryNotification,
+                                        NULL, CFNotificationSuspensionBehaviorDeliverImmediately);
+        CFNotificationCenterAddObserver(CFNotificationCenterGetDarwinNotifyCenter(), NULL,
+                                        TGPreferencesChanged, CFSTR("cn.zqbb.hello.memorystatusd.notif"),
+                                        NULL, CFNotificationSuspensionBehaviorDeliverImmediately);
+        CFNotificationCenterAddObserver(CFNotificationCenterGetDarwinNotifyCenter(), NULL,
+                                        TGPreferencesChanged, CFSTR("cn.zqbb.hello.memorystatusd.reboot"),
                                         NULL, CFNotificationSuspensionBehaviorDeliverImmediately);
         dispatch_async(dispatch_get_main_queue(), ^{
             [TGManager.sharedManager log:@"event=loaded version=0.1.0 suspend_api=%d resume_api=%d hibernate_api=%d",

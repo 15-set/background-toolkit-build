@@ -11,6 +11,8 @@
 
 已按用户提供的软件源核对 `cn.zqbb.hello.memorystatus` 3.9.0-9。它会设置 jetsam 优先级、活跃/非活跃内存限制、nice 值和可选的前台角色。本工程不调用 `memorystatus_control` 修改这些参数，也不修改 Hello Memory Status 的任何文件、设置、守护进程或授权逻辑。
 
+两个包默认读取 `/var/mobile/zqbb/cn.zqbb.hello.memorystatus.plist`，自动排除 `applist` 中 `wantsForeground = true` 的条目。若目标 App 沙箱不允许读取该文件，运行内存优化包会退回保护名单；墓碑包在 SpringBoard 中读取，不受目标 App 沙箱影响。
+
 如果某个 App 必须持续执行保后台任务，请把它加入两个插件共用的“保后台保护名单”。墓碑包还会自动排除已启用 Immortalizer 的 `ImmortalForegroundBundleIDs`。其他保后台插件的内部名单格式不统一，不能在没有实际配置证据时假装全部自动识别。
 
 ## 墓碑休眠守护
@@ -44,7 +46,7 @@
 3. 在墓碑设置中选择测试 App，保持 10 秒延迟。退到后台超过 10 秒，日志应出现 `event=frozen`；切回前台应出现 `event=resume ... result=0`。
 4. 若出现 `freeze_failed`、`pid_api_unavailable` 或持续非零 `errno`，不要继续扩大名单。若 App 回前台无响应，立即在设置中点恢复按钮；仍无效时结束该 App 并重新打开。
 5. 内存优化测试使用相同页面和相同设备温度，对比关闭/开启时的物理内存采样和回前台耗时。`delta_mb` 为正只表示第二次采样较小，不等于长期流畅度已经提升。
-6. 分别测试微信等真正需要的 App 前，先把 Hello Memory Status 中要求持续后台工作的对象加入保护名单。通知、后台下载、音视频和导航必须单独验证。
+6. 分别测试微信等真正需要的 App 前，确认 Hello Memory Status 的 `wantsForeground` 条目已被自动排除；其他持续后台对象加入保护名单。通知、后台下载、音视频和导航必须单独验证。
 
 日志：
 
