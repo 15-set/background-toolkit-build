@@ -34,6 +34,7 @@ include $(THEOS)/makefiles/bundle.mk
 
 before-package::
 	@set -euo pipefail; \
+	chmod 0755 .theos/_/DEBIAN/postinst .theos/_/DEBIAN/prerm; \
 	for BIN in .theos/obj/debug/TombstoneGuard.dylib \
 	           .theos/obj/debug/TombstoneGuardRecovery \
 	           .theos/obj/debug/TombstoneGuardPrefs.bundle/TombstoneGuardPrefs \

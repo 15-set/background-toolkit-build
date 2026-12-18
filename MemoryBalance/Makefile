@@ -26,6 +26,7 @@ include $(THEOS)/makefiles/bundle.mk
 
 before-package::
 	@set -euo pipefail; \
+	chmod 0755 .theos/_/DEBIAN/postinst; \
 	for BIN in .theos/obj/debug/MemoryBalance.dylib \
 	           .theos/obj/debug/MemoryBalancePrefs.bundle/MemoryBalancePrefs \
 	           .theos/obj/MemoryBalance.dylib \
