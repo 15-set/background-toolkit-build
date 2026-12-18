@@ -58,7 +58,7 @@ BOOL BTIsImmortalizerEnabledBundle(NSString *bundleIdentifier) {
     if (!enabled) {
         return NO;
     }
-    NSArray *items = [NSUserDefaults.standardUserDefaults arrayForKey:@"ImmortalForegroundBundleIDs"];
+    NSArray *items = [prefs arrayForKey:@"ImmortalForegroundBundleIDs"];
     return [BTNormalizedBundleSet(items) containsObject:bundleIdentifier.lowercaseString];
 }
 
