@@ -181,7 +181,7 @@ static void TGRecoveryRequested(CFNotificationCenterRef center, void *observer,
     return YES;
 }
 
-- (BOOL)entry:(TGProcessEntry *)entry stillRepresentsSameProcess {
+- (BOOL)entryStillRepresentsSameProcess:(TGProcessEntry *)entry {
     FBProcess *process = entry.process;
     if (!process || process.pid != entry.pid || entry.pid <= 1 || entry.pid == getpid()) {
         return NO;
@@ -349,7 +349,7 @@ static void TGRecoveryRequested(CFNotificationCenterRef center, void *observer,
 - (void)freezeEntry:(TGProcessEntry *)entry generation:(NSUInteger)generation {
     entry.pending = NO;
     entry.inFlight = YES;
-    if (![self entry:entry stillRepresentsSameProcess]) {
+    if (![self entryStillRepresentsSameProcess:entry]) {
         entry.inFlight = NO;
         [self log:@"event=freeze_skip reason=identity_changed bundle=%@ pid=%d", entry.bundleIdentifier, entry.pid];
         return;
