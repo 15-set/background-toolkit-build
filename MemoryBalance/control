@@ -1,0 +1,11 @@
+Package: com.colorblack.memorybalance
+Name: 运行内存优化（RootHide）
+Version: 0.1.0
+Architecture: iphoneos-arm64e
+Description: 对明确选中的后台 App 发出受冷却时间约束的内存警告，并记录物理内存变化。
+ 不杀进程、不删除缓存文件，不修改 Hello Memory Status 的 jetsam、内存限制或 nice 设置。
+Maintainer: ColorBlack
+Author: ColorBlack
+Section: Tweaks
+Depends: mobilesubstrate | ellekit, preferenceloader, com.opa334.altlist, firmware (>= 15.0)
+Tag: compatible_min::ios15.0

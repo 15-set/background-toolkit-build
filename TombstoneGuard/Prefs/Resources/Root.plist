@@ -1,0 +1,110 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>items</key>
+	<array>
+		<dict>
+			<key>cell</key><string>PSGroupCell</string>
+			<key>label</key><string>墓碑休眠守护 0.1.0</string>
+			<key>footerText</key><string>只注入 SpringBoard，不修改 Hello Memory Status 的优先级、内存限制或 nice 值。未选择 App 时不会挂起任何进程。</string>
+		</dict>
+		<dict>
+			<key>cell</key><string>PSSwitchCell</string>
+			<key>label</key><string>启用墓碑休眠</string>
+			<key>key</key><string>TGEnabled</string>
+			<key>defaults</key><string>com.colorblack.backgroundtoolkit</string>
+			<key>default</key><true/>
+			<key>PostNotification</key><string>com.colorblack.backgroundtoolkit/prefsChanged</string>
+		</dict>
+		<dict>
+			<key>cell</key><string>PSGroupCell</string>
+			<key>label</key><string>App 名单</string>
+			<key>footerText</key><string>墓碑名单决定哪些 App 进入后台后延迟挂起。保护名单优先级更高；请把需要下载、导航、通话、音乐或被其他保后台插件持续运行的 App 加入保护名单。</string>
+		</dict>
+		<dict>
+			<key>cell</key><string>PSLinkListCell</string>
+			<key>label</key><string>墓碑名单</string>
+			<key>detail</key><string>ATLApplicationListMultiSelectionController</string>
+			<key>key</key><string>TGSelectedApps</string>
+			<key>defaults</key><string>com.colorblack.backgroundtoolkit</string>
+			<key>sections</key><array><dict><key>sectionType</key><string>User</string></dict><dict><key>sectionType</key><string>System</string></dict></array>
+			<key>isController</key><true/>
+			<key>overridePrincipalClass</key><true/>
+			<key>useSearchBar</key><true/>
+			<key>PostNotification</key><string>com.colorblack.backgroundtoolkit/prefsChanged</string>
+		</dict>
+		<dict>
+			<key>cell</key><string>PSLinkListCell</string>
+			<key>label</key><string>保后台保护名单</string>
+			<key>detail</key><string>ATLApplicationListMultiSelectionController</string>
+			<key>key</key><string>ProtectedApps</string>
+			<key>defaults</key><string>com.colorblack.backgroundtoolkit</string>
+			<key>sections</key><array><dict><key>sectionType</key><string>User</string></dict><dict><key>sectionType</key><string>System</string></dict></array>
+			<key>isController</key><true/>
+			<key>overridePrincipalClass</key><true/>
+			<key>useSearchBar</key><true/>
+			<key>PostNotification</key><string>com.colorblack.backgroundtoolkit/prefsChanged</string>
+		</dict>
+		<dict>
+			<key>cell</key><string>PSGroupCell</string>
+			<key>label</key><string>挂起策略</string>
+			<key>footerText</key><string>回到前台会立即排队恢复。延迟用于让 App 完成正常的后台收尾，不代表系统一定允许内存压缩。</string>
+		</dict>
+		<dict>
+			<key>cell</key><string>PSSliderCell</string>
+			<key>label</key><string>后台挂起延迟（秒）</string>
+			<key>key</key><string>TGFreezeDelay</string>
+			<key>defaults</key><string>com.colorblack.backgroundtoolkit</string>
+			<key>default</key><real>10</real>
+			<key>min</key><real>3</real>
+			<key>max</key><real>60</real>
+			<key>showValue</key><true/>
+			<key>PostNotification</key><string>com.colorblack.backgroundtoolkit/prefsChanged</string>
+		</dict>
+		<dict>
+			<key>cell</key><string>PSSwitchCell</string>
+			<key>label</key><string>兼容 Immortalizer 驻留名单</string>
+			<key>key</key><string>TGRespectImmortalizer</string>
+			<key>defaults</key><string>com.colorblack.backgroundtoolkit</string>
+			<key>default</key><true/>
+			<key>PostNotification</key><string>com.colorblack.backgroundtoolkit/prefsChanged</string>
+		</dict>
+		<dict>
+			<key>cell</key><string>PSSwitchCell</string>
+			<key>label</key><string>允许墓碑系统 App</string>
+			<key>key</key><string>TGIncludeSystemApps</string>
+			<key>defaults</key><string>com.colorblack.backgroundtoolkit</string>
+			<key>default</key><false/>
+			<key>PostNotification</key><string>com.colorblack.backgroundtoolkit/prefsChanged</string>
+		</dict>
+		<dict>
+			<key>cell</key><string>PSSwitchCell</string>
+			<key>label</key><string>尝试系统内存冻结</string>
+			<key>key</key><string>TGNativeFreezer</string>
+			<key>defaults</key><string>com.colorblack.backgroundtoolkit</string>
+			<key>default</key><false/>
+			<key>PostNotification</key><string>com.colorblack.backgroundtoolkit/prefsChanged</string>
+		</dict>
+		<dict>
+			<key>cell</key><string>PSGroupCell</string>
+			<key>label</key><string>诊断与恢复</string>
+			<key>footerText</key><string>日志位于 /var/mobile/Library/Logs/TombstoneGuard.log。卸载时会运行恢复工具；注销后也会根据已保存的进程身份恢复本插件挂起的 App。</string>
+		</dict>
+		<dict>
+			<key>cell</key><string>PSSwitchCell</string>
+			<key>label</key><string>写入诊断日志</string>
+			<key>key</key><string>TGFileLogging</string>
+			<key>defaults</key><string>com.colorblack.backgroundtoolkit</string>
+			<key>default</key><true/>
+			<key>PostNotification</key><string>com.colorblack.backgroundtoolkit/prefsChanged</string>
+		</dict>
+		<dict>
+			<key>cell</key><string>PSButtonCell</string>
+			<key>label</key><string>立即恢复所有挂起 App</string>
+			<key>action</key><string>resumeAllNow</string>
+		</dict>
+	</array>
+	<key>title</key><string>墓碑休眠守护</string>
+</dict>
+</plist>

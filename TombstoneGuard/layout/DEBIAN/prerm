@@ -1,0 +1,12 @@
+#!/bin/sh
+set -e
+
+for BASE in "${JBROOT:-}" /var/jb ""; do
+    RECOVERY="$BASE/Library/TombstoneGuard/TombstoneGuardRecovery"
+    if [ -x "$RECOVERY" ]; then
+        "$RECOVERY" || true
+        break
+    fi
+done
+
+exit 0
