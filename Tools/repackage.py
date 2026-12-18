@@ -235,7 +235,10 @@ def main() -> None:
     modules = dist / f"{name}-modules.zip"
     with zipfile.ZipFile(modules, "w", zipfile.ZIP_DEFLATED) as archive:
         for member_name, (_, blob) in payload.items():
-            if PurePosixPath(member_name).name in config["binaries"] | {config["filter"]}:
+            member_path = PurePosixPath(member_name)
+            is_binary = member_path.name in config["binaries"]
+            is_filter = member_path.name == config["filter"] and "DynamicLibraries" in member_path.parts
+            if is_binary or is_filter:
                 archive.writestr(PurePosixPath(member_name).name, blob)
     print(f"Wrote {output}")
     print(f"Wrote {modules}")
